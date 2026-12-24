@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+
+description: Switches the selected connection between the Mac and the Windows profile
+
+compatible: "goblit,behavior-os-toggle"
+
+include: zero_param.yaml

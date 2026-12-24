@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+
+description: Runs the first binding in the Mac profile and the second in the Windows profile
+
+compatible: "goblit,behavior-os-key"
+
+include: zero_param.yaml
+
+properties:
+  bindings:
+    type: phandle-array
+    required: true

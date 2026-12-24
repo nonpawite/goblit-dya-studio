@@ -3,6 +3,7 @@ if (CONFIG_ZMK_SPLIT_ROLE_CENTRAL AND CONFIG_ZMK_USB AND CONFIG_ZMK_BLE)
     zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
     zephyr_library_sources(strict_output.c)
     zephyr_library_sources(ble_mouse_pacing.c)
+    zephyr_library_sources(os_profile.c)
     zephyr_ld_options(
         -Wl,--wrap=zmk_usb_is_hid_ready
         -Wl,--wrap=zmk_ble_active_profile_is_connected

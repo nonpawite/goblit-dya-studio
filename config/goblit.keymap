@@ -160,6 +160,56 @@
             tapping-term-ms = <200>;
         };
 
+        /* Keys that differ per profile: <Mac>, <Windows>. Switch with LOWER + G (boards/shields/goblit/os_profile.c) */
+
+        os_tog: os_tog {
+            compatible = "goblit,behavior-os-toggle";
+            #binding-cells = <0>;
+            display-name = "Mac/Windows Toggle";
+        };
+
+        os_enter: os_enter {    // Enter thumb
+            compatible = "goblit,behavior-os-key";
+            #binding-cells = <0>;
+            bindings = <&mt LEFT_COMMAND ENTER>, <&mt LEFT_CONTROL ENTER>;
+        };
+
+        os_alt: os_alt {    // Alt thumb
+            compatible = "goblit,behavior-os-key";
+            #binding-cells = <0>;
+            bindings = <&mt_balanced LEFT_ALT LC(SPACE)>, <&kp LEFT_ALT>;
+        };
+
+        os_lower: os_lower {    // left round key
+            compatible = "goblit,behavior-os-key";
+            #binding-cells = <0>;
+            bindings = <&lt_balanced LOWER LG(SPACE)>, <&lt_balanced LOWER ESC>;
+        };
+
+        os_gui: os_gui {    // right round key
+            compatible = "goblit,behavior-os-key";
+            #binding-cells = <0>;
+            bindings = <&mt LEFT_CONTROL ESC>, <&kp LEFT_WIN>;
+        };
+
+        os_send: os_send {    // LOWER + right round key
+            compatible = "goblit,behavior-os-key";
+            #binding-cells = <0>;
+            bindings = <&kp LG(ENTER)>, <&kp LC(ENTER)>;
+        };
+
+        os_lock: os_lock {    // LOWER + P
+            compatible = "goblit,behavior-os-key";
+            #binding-cells = <0>;
+            bindings = <&kp LC(LG(Q))>, <&kp LG(L)>;
+        };
+
+        os_renter: os_renter {    // RAISE + Enter thumb
+            compatible = "goblit,behavior-os-key";
+            #binding-cells = <0>;
+            bindings = <&kp LA(LEFT_COMMAND)>, <&mt LEFT_CONTROL ENTER>;
+        };
+
         amps_morph: amps_morph {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
@@ -216,9 +266,9 @@
             bindings = <
 &kp Q  &kp W                   &kp E      &kp R                     &kp T                                      &kp Y           &kp U  &kp I      &kp O    &kp P
 &kp A  &kp S                   &kp D      &kp F                     &kp G                                      &kp H           &kp J  &kp K      &kp L    &kp SQT
-&kp Z  &kp X                   &kp C      &kp V                     &kp B  &lt_balanced 1 LG(SPACE)  &mt LEFT_CONTROL ESC  &kp N           &kp M  &kp COMMA  &kp DOT  &kp FSLH
+&kp Z  &kp X                   &kp C      &kp V                     &kp B  &os_lower                 &os_gui               &kp N           &kp M  &kp COMMA  &kp DOT  &kp FSLH
 
-       &mt LEFT_COMMAND ENTER  &kp SPACE  &mt_balanced LEFT_ALT LC(SPACE)                            &lt_balanced 2 BACKSPACE  &kp LEFT_SHIFT
+       &os_enter               &kp SPACE  &os_alt                                                    &lt_balanced 2 BACKSPACE  &kp LEFT_SHIFT
             >;
 
             sensor-bindings = <&rsr_scrl>;
@@ -231,9 +281,9 @@
         lower_layer {
             display-name = "lower";
             bindings = <
-&out OUT_USB    &bt_slot 0  &bt_slot 1  &bt_slot 2  &bt_slot 3                          &trans      &trans        &trans        &trans      &kp LC(LG(Q))
-&bt BT_CLR_ALL  &bt BT_CLR  &trans      &trans      &trans                              &kp C_PREV  &kp C_VOL_DN  &kp C_VOL_UP  &kp C_NEXT  &trans
-&trans          &trans      &trans      &trans      &trans  &trans  &kp LG(ENTER)       &trans      &trans        &trans        &trans      &trans
+&out OUT_USB    &bt_slot 0  &bt_slot 1  &bt_slot 2  &bt_slot 3                          &trans      &trans        &trans        &trans      &os_lock
+&bt BT_CLR_ALL  &bt BT_CLR  &trans      &trans      &os_tog                             &kp C_PREV  &kp C_VOL_DN  &kp C_VOL_UP  &kp C_NEXT  &trans
+&trans          &trans      &trans      &trans      &trans  &trans  &os_send            &trans      &trans        &trans        &trans      &trans
 
                 &trans      &trans      &trans                              &trans      &kp C_PP
             >;
@@ -252,7 +302,7 @@
 &kp TAB       &trans                &kp GRAVE  &kp MINUS         &kp EQUAL                          &kp LEFT  &kp DOWN  &kp UP         &kp RIGHT  &kp SEMI
 &kp LC(Z)     &kp LEFT_CONTROL      &kp LC(C)  &kp LEFT_BRACKET  &kp RIGHT_BRACKET  &lt_tog LOWER TRACKB_OFF  &trans  &trans    &trans    &kp BACKSLASH  &trans     &kp LEFT_SHIFT
 
-              &kp LA(LEFT_COMMAND)  &trans     &trans                                       &trans  &trans
+              &os_renter            &trans     &trans                                       &trans  &trans
             >;
 
             sensor-bindings = <&rsr_vold>;
@@ -286,9 +336,9 @@
             bindings = <
 &kp Q    &kp W                   &kp E    &kp R                               &kp T                                  &trans  &trans    &trans    &mo SCROLL  &trans
 &SOCD A  &kp S                   &SOCD D  &kp F                               &kp G                                  &trans  &mkp MB3  &mkp MB1  &mkp MB2    &trans
-&kp Z    &kp X                   &kp C    &kp V                               &kp B  &trans  &mt LEFT_CONTROL ESC  &trans  &trans    &pan      &orbit      &trans
+&kp Z    &kp X                   &kp C    &kp V                               &kp B  &trans  &os_gui               &trans  &trans    &pan      &orbit      &trans
 
-         &mt LEFT_COMMAND ENTER  &trans   &mt_balanced LEFT_ALT LC(SPACE)                 &trans  &trans
+         &os_enter               &trans   &os_alt                                         &trans  &trans
             >;
 
             sensor-bindings = <&rsr_scrl>;
