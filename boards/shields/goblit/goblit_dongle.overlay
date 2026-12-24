@@ -109,10 +109,10 @@
 		<&goblit_mouse_rip>;   /* speed / rotation / invert / auto-mouse (editable in DYA Studio) */
 
 	// Suppress automouse entirely while a momentary layer is held
-	// (LOWER=1, RAISE=2, ADJUST=3, LOWER2=9, RAISE2=10, ADJUST2=11)
+	// (LOWER=1, RAISE=2, ADJUST=3)
 	// Unchanged: this is a hard block, not a user setting.
 	layer_guard {
-		layers = <1 2 3 9 10 11>;
+		layers = <1 2 3>;
 		input-processors = <&zip_xy_scaler 1 1000000>;
 	};
 

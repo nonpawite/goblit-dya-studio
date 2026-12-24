@@ -8,6 +8,16 @@
 	status = "okay";
 };
 
+// Switch off the external 3.3 V supply (nice!nano P0.13): this half has nothing on VCC.
+// Remove this, and CONFIG_ZMK_EXT_POWER=n in goblit_left.conf, before adding a display or LEDs.
+&gpio0 {
+	vcc_off {
+		gpio-hog;
+		gpios = <13 GPIO_ACTIVE_HIGH>;
+		output-low;
+	};
+};
+
  / {
 	chosen {
 		// Define the default key scanning matrix
