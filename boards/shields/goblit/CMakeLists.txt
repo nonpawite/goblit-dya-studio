@@ -14,3 +14,15 @@ if (CONFIG_ZMK_SPLIT_ROLE_CENTRAL AND CONFIG_ZMK_USB AND CONFIG_ZMK_BLE)
         -Wl,--wrap=bt_gatt_notify_cb
     )
 endif()
+
+# One radio packet per trackball movement between the right half and the dongle.
+if (CONFIG_ZMK_INPUT_SPLIT)
+    zephyr_library_named(goblit_split_motion)
+    zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+    zephyr_library_sources(split_motion.c)
+    if (CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+        zephyr_ld_options(-Wl,--wrap=zmk_input_split_report_peripheral_event)
+    else()
+        zephyr_ld_options(-Wl,--wrap=zmk_split_peripheral_report_event)
+    endif()
+endif()
