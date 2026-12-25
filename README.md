@@ -46,7 +46,6 @@ Open **[DYA Studio](https://studio.dya.cormoran.works)** in Chrome or Edge, plug
 
 - [ZMK Firmware](https://github.com/zmkfirmware) (MIT License)
 - [badjeff/zmk-pmw3610-driver](https://github.com/badjeff/zmk-pmw3610-driver) – PMW3610 driver
-- [nuovotaka/zmk-pointing-acceleration-alpha](https://github.com/nuovotaka/zmk-pointing-acceleration-alpha) (MIT License) – Pointer acceleration
 - [cormoran/zmk](https://github.com/cormoran/zmk) (MIT License) – ZMK with custom Studio RPC support
 - [cormoran/zmk-module-runtime-input-processor](https://github.com/cormoran/zmk-module-runtime-input-processor) (MIT License) – Runtime trackball settings
 - [cormoran/zmk-behavior-runtime-sensor-rotate](https://github.com/cormoran/zmk-behavior-runtime-sensor-rotate) (MIT License) – Runtime encoder bindings

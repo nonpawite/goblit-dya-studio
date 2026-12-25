@@ -13,6 +13,23 @@ if (CONFIG_ZMK_SPLIT_ROLE_CENTRAL AND CONFIG_ZMK_USB AND CONFIG_ZMK_BLE)
         -Wl,--wrap=zmk_hog_send_mouse_report
         -Wl,--wrap=bt_gatt_notify_cb
     )
+
+    # Uses the radio stack's private headers, so it gets its own library.
+    set(goblit_controller ${ZEPHYR_BASE}/subsys/bluetooth/controller)
+    zephyr_library_named(goblit_slot_steering)
+    zephyr_library_include_directories(
+        ${goblit_controller}
+        ${goblit_controller}/include
+        ${goblit_controller}/ll_sw
+        ${goblit_controller}/ll_sw/nordic
+        ${ZEPHYR_BASE}/subsys/bluetooth
+    )
+    zephyr_library_sources(slot_steering.c)
+    zephyr_ld_options(
+        -Wl,--wrap=lll_periph_prepare
+        -Wl,--wrap=lll_central_prepare
+        -Wl,--wrap=ull_conn_done
+    )
 endif()
 
 # One radio packet per trackball movement between the right half and the dongle.
