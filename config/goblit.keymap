@@ -320,7 +320,7 @@
             bindings = <
 &kp NUMBER_1  &kp N2                &kp N3     &kp N4            &kp N5                             &kp N6    &kp N7    &kp N8         &kp N9     &kp N0
 &kp TAB       &trans                &kp GRAVE  &kp MINUS         &kp EQUAL                          &kp LEFT  &kp DOWN  &kp UP         &kp RIGHT  &kp SEMI
-&kp LC(Z)     &kp LEFT_CONTROL      &kp LC(C)  &kp LEFT_BRACKET  &kp RIGHT_BRACKET  &lt_tog LOWER TRACKB_OFF  &trans  &trans    &trans    &kp BACKSLASH  &trans     &kp LEFT_SHIFT
+&kp LC(Z)     &kp LEFT_CONTROL      &kp LC(C)  &kp LEFT_BRACKET  &kp RIGHT_BRACKET  &lt_tog LOWER TRACKB_OFF  &trans  &trans    &tog MOUSE2  &kp BACKSLASH  &trans     &kp LEFT_SHIFT
 
               &os_renter            &trans     &trans                                       &trans  &trans
             >;
@@ -384,12 +384,12 @@
         // ---------------------------------------------------------------------------------------------------------------------------------
         // MOUSE2 Layer
         // ---------------------------------------------------------------------------------------------------------------------------------
-        // Persistent mouse mode (toggled from RAISE Layer via &to MOUSE2)
+        // Persistent mouse mode, toggled with RAISE + M
 
         mouse2_layer {
             display-name = "mouse2";
             bindings = <
-&trans  &trans  &trans     &trans  &trans                  &to BASE  &to TRACKB_OFF  &trans    &mo SCROLL2  &trans
+&trans  &trans  &trans     &trans  &trans                  &trans    &trans          &trans    &mo SCROLL2  &trans
 &trans  &trans  &trans     &trans  &trans                  &trans    &mkp MB3        &mkp MB1  &mkp MB2     &trans
 &trans  &trans  &trans     &trans  &trans  &trans  &trans  &trans    &trans          &pan      &orbit       &trans
 
