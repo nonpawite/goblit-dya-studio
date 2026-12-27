@@ -46,6 +46,10 @@
 
 // Reference: https://zmk.dev/docs/keymaps/behaviors/
 
+&mt {
+    bindings = <&kp>, <&slow_kp>;
+};
+
 / {
     conditional_layers {
         compatible = "zmk,conditional-layers";
@@ -143,7 +147,7 @@
         lt_balanced: lt_balanced {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
-            bindings = <&mo>, <&kp>;
+            bindings = <&mo>, <&slow_kp>;
 
             flavor = "balanced";
             tapping-term-ms = <200>;
@@ -220,6 +224,22 @@
     };
 
     macros {
+        /* &kp held for at least 40 ms: hold-taps send a tap's press and release back to back, too short for games that poll keys once per frame */
+
+        slow_kp: slow_kp {
+            compatible = "zmk,behavior-macro-one-param";
+            #binding-cells = <1>;
+            wait-ms = <40>;
+            bindings =
+                <&macro_press>,
+                <&macro_param_1to1>,
+                <&kp MACRO_PLACEHOLDER>,
+                <&macro_pause_for_release>,
+                <&macro_release>,
+                <&macro_param_1to1>,
+                <&kp MACRO_PLACEHOLDER>;
+        };
+
         /* Select a Bluetooth slot and switch output to Bluetooth (see boards/shields/goblit/strict_output.c) */
 
         bt_slot: bt_slot {
