@@ -3,7 +3,8 @@
  *
  * The left half without a dongle holds two firmwares. This one always starts first and looks for
  * the right half. A key press while the right half is missing starts the other one (goblit_alone),
- * which connects to the computer by itself until the next power-on or wake.
+ * which connects to the computer by itself until it hears the right half (rejoin_alone.c), or until
+ * the next power-on or wake.
  */
 
 #include <zephyr/init.h>
@@ -21,8 +22,8 @@
 #define START_ALONE NRF_POWER->GPREGRET2
 #define START_ALONE_MAGIC 0xA1
 
-/* The right half needs this long to answer after both halves start. */
-#define SEARCH_MS 5000
+/* Time for the right half to answer. Too short is no disaster: the other firmware comes back. */
+#define SEARCH_MS 3000
 
 #define ALONE_START FIXED_PARTITION_OFFSET(alone_partition)
 #define ALONE_END (ALONE_START + FIXED_PARTITION_SIZE(alone_partition))
@@ -64,6 +65,15 @@ SYS_INIT(start_alone, EARLY, 0);
 static bool connected;
 static int64_t missing_since;
 
+static void go_alone(struct k_work *work) {
+    if (!connected && alone_present()) {
+        START_ALONE = START_ALONE_MAGIC;
+        sys_reboot(SYS_REBOOT_WARM);
+    }
+}
+
+static K_WORK_DELAYABLE_DEFINE(go_alone_work, go_alone);
+
 static int listener(const zmk_event_t *eh) {
     const struct zmk_split_peripheral_status_changed *status =
         as_zmk_split_peripheral_status_changed(eh);
@@ -75,10 +85,9 @@ static int listener(const zmk_event_t *eh) {
             missing_since = k_uptime_get();
         }
         connected = status->connected;
-    } else if (key && key->state && !connected && k_uptime_get() - missing_since >= SEARCH_MS &&
-               alone_present()) {
-        START_ALONE = START_ALONE_MAGIC;
-        sys_reboot(SYS_REBOOT_WARM);
+    } else if (key && key->state && !connected) {
+        k_work_schedule(&go_alone_work,
+                        K_MSEC(MAX(missing_since + SEARCH_MS - k_uptime_get(), 0)));
     }
     return ZMK_EV_EVENT_BUBBLE;
 }

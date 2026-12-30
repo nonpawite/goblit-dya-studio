@@ -164,14 +164,18 @@ static void find_left(struct bt_conn *conn, void *found) {
     }
 }
 
-static void send(struct k_work *work) {
+bool left_half_connected(void) {
     bool left = false;
 
+    bt_conn_foreach(BT_CONN_TYPE_LE, find_left, &left);
+    return left;
+}
+
+static void send(struct k_work *work) {
     if (crc == confirmed) {
         return;
     }
-    bt_conn_foreach(BT_CONN_TYPE_LE, find_left, &left);
-    if (!left || sent >= size) {
+    if (!left_half_connected() || sent >= size) {
         sent = 0;
         k_work_reschedule(&send_work, RETRY);
         return;

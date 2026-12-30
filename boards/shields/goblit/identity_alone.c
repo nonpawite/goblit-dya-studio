@@ -107,7 +107,7 @@ int __real_bt_le_adv_start(const struct bt_le_adv_param *param, const struct bt_
 int __wrap_bt_le_adv_start(const struct bt_le_adv_param *param, const struct bt_data *ad,
                            size_t ad_len, const struct bt_data *sd, size_t sd_len) {
     /* Must be an error: on success ble.c would record that it is advertising. */
-    return zmk_ble_active_profile_is_open()
+    return zmk_ble_active_profile_is_open() || alone_is_leaving()
                ? -ECANCELED
                : __real_bt_le_adv_start(param, ad, ad_len, sd, sd_len);
 }

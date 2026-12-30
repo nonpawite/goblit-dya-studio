@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /* Records of: name length, value length, name, value. */
@@ -38,3 +39,9 @@ struct identity_part {
     uint16_t offset;
     uint8_t data[IDENTITY_PART];
 } __attribute__((packed));
+
+/* Right half: whether the left half is connected (identity_right.c). */
+bool left_half_connected(void);
+
+/* Left half alone: whether it is about to restart for the right half (rejoin_alone.c). */
+bool alone_is_leaving(void);
