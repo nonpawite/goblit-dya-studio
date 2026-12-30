@@ -102,7 +102,29 @@ static int collect_one(const char *name, size_t len, settings_read_cb read_cb, v
 static void send(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(send_work, send);
 
+/* The left half alone can not pair, so it has nothing to do in an empty slot. */
+static uint8_t paired_slot(void) {
+    uint8_t active = zmk_ble_active_profile_index();
+
+    for (int i = 0; i < ZMK_BLE_PROFILE_COUNT; i++) {
+        uint8_t slot = (active + i) % ZMK_BLE_PROFILE_COUNT;
+
+        if (!zmk_ble_profile_is_open(slot)) {
+            return slot;
+        }
+    }
+    return active;
+}
+
 static void collect(struct k_work *work) {
+    static bool started;
+
+    /* Do not start in an empty slot when a computer is paired in another one. */
+    if (!started) {
+        started = true;
+        zmk_ble_prof_select(paired_slot());
+    }
+
     /* A name saved by earlier firmware would win over the configured one. */
     if (strcmp(bt_get_name(), CONFIG_BT_DEVICE_NAME) != 0) {
         zmk_ble_set_device_name(CONFIG_BT_DEVICE_NAME);
@@ -114,7 +136,7 @@ static void collect(struct k_work *work) {
 
     bt_addr_le_t address[CONFIG_BT_ID_MAX];
     size_t count = ARRAY_SIZE(address);
-    uint8_t slot = zmk_ble_active_profile_index();
+    uint8_t slot = paired_slot();
 
     bt_id_get(address, &count);
     add("bt/id", &address[BT_ID_DEFAULT], sizeof(address[0]));
