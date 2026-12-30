@@ -6,3 +6,9 @@ config SHIELD_GOBLIT_RIGHT
 
 config SHIELD_GOBLIT_DONGLE
 	def_bool $(shields_list_contains,goblit_dongle)
+
+config SHIELD_GOBLIT_SOLO
+    def_bool $(shields_list_contains,goblit_solo)
+
+config SHIELD_GOBLIT_SOLO_MAIN
+    def_bool $(shields_list_contains,goblit_solo_main)

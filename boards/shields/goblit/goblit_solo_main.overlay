@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MIT
+//
+// Add-on for goblit_right: the right half does the dongle's job. The left half connects to it.
+
+#include "trackball_listener.dtsi"
+
+// The trackball is on this part, so its movement does not come in over the split link.
+&trackball_split_listener {
+	device = <&trackball>;
+};
+
+/delete-node/ &trackball_split_input;

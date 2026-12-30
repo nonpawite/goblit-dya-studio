@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MIT
+//
+// Add-on for firmware that works without the dongle. It keeps its pairings and settings in their own
+// part of the flash. The ones for the dongle (at 0xec000) stay as they are, so flashing the normal
+// firmware again brings the dongle back without pairing.
+
+&code_partition {
+	reg = <0x00026000 0x0007e000>;
+};
+
+/delete-node/ &storage_partition;
+
+&flash0 {
+	partitions {
+		// The bootloader can read back flash up to 0xad000, so this area can be checked.
+		storage_partition: partition@a4000 {
+			reg = <0x000a4000 0x00008000>;
+		};
+	};
+};
