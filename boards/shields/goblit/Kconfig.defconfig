@@ -23,7 +23,7 @@ endif
 if SHIELD_GOBLIT_SOLO_MAIN
 
 config ZMK_KEYBOARD_NAME
-	default "Goblit Right"
+	default "Goblit"
 
 config ZMK_SPLIT_ROLE_CENTRAL
 	default y
@@ -34,7 +34,7 @@ endif
 if SHIELD_GOBLIT_ALONE
 
 config ZMK_KEYBOARD_NAME
-	default "Goblit Left"
+	default "Goblit"
 
 endif
 

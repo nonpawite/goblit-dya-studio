@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // Add-on for goblit_left: the second firmware on the left half, a keyboard of its own.
-// The code area must match alone_partition in goblit_solo_left.overlay.
+// code_partition must match alone_partition in goblit_solo_left.overlay, and identity_partition too.
 
 /delete-node/ &code_partition;
 /delete-node/ &storage_partition;
@@ -9,7 +9,11 @@
 &flash0 {
 	partitions {
 		code_partition: partition@5a000 {
-			reg = <0x0005a000 0x0004a000>;
+			reg = <0x0005a000 0x00049000>;
+		};
+
+		identity_partition: partition@a3000 {
+			reg = <0x000a3000 0x00001000>;
 		};
 
 		// Its own pairings. Between those for the right half (0xa4000) and the dongle (0xec000).

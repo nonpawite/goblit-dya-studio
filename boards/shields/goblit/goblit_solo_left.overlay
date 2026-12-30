@@ -10,7 +10,12 @@
 &flash0 {
 	partitions {
 		alone_partition: partition@5a000 {
-			reg = <0x0005a000 0x0004a000>;
+			reg = <0x0005a000 0x00049000>;
+		};
+
+		// Pairings from the right half. See identity.h.
+		identity_partition: partition@a3000 {
+			reg = <0x000a3000 0x00001000>;
 		};
 	};
 };

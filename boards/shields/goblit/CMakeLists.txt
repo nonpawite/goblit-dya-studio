@@ -45,6 +45,24 @@ if (CONFIG_SHIELD_GOBLIT_SOLO_LEFT)
     zephyr_library_named(goblit_left_mode)
     zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
     zephyr_library_sources(left_mode.c)
+    zephyr_library_sources(identity_left.c)
+endif()
+
+if (CONFIG_SHIELD_GOBLIT_SOLO_MAIN)
+    zephyr_library_named(goblit_identity)
+    zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+    zephyr_library_sources(identity_right.c)
+endif()
+
+if (CONFIG_SHIELD_GOBLIT_ALONE)
+    zephyr_library_named(goblit_identity)
+    zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+    zephyr_library_sources(identity_alone.c)
+    zephyr_ld_options(
+        -Wl,--wrap=bt_le_adv_start
+        -Wl,--wrap=zmk_ble_clear_bonds
+        -Wl,--wrap=zmk_ble_clear_all_bonds
+    )
 endif()
 
 # One radio packet per trackball movement between the right half and the dongle.
