@@ -22,7 +22,10 @@
 
 /* Pairing and connecting write several settings. Wait until they are all there. */
 #define SETTLE K_SECONDS(5)
-#define BETWEEN_PARTS K_MSEC(50)
+/* One part can take 7 of the 10 send buffers, and a full queue drops data. The left half may listen
+ * only every 225 ms, so give the queue time to empty.
+ */
+#define BETWEEN_PARTS K_MSEC(500)
 #define RETRY K_SECONDS(5)
 
 static uint8_t records[IDENTITY_MAX];
