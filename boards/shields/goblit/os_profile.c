@@ -20,8 +20,11 @@
 static uint32_t windows_connections;
 
 static uint32_t selected_connection(void) {
-    struct zmk_endpoint_instance selected = zmk_endpoint_get_preferred();
+    struct zmk_endpoint_instance selected = zmk_endpoint_get_selected();
 
+    if (selected.transport == ZMK_TRANSPORT_NONE) {
+        selected = zmk_endpoint_get_preferred();
+    }
     return selected.transport == ZMK_TRANSPORT_BLE ? BIT(1 + selected.ble.profile_index) : BIT(0);
 }
 

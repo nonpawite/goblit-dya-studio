@@ -1,0 +1,88 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * The left half without a dongle holds two firmwares. This one always starts first and looks for
+ * the right half. A key press while the right half is missing starts the other one (goblit_alone),
+ * which connects to the computer by itself until the next power-on or wake.
+ */
+
+#include <zephyr/init.h>
+#include <zephyr/kernel.h>
+#include <zephyr/storage/flash_map.h>
+#include <zephyr/sys/reboot.h>
+
+#include <soc.h>
+
+#include <zmk/event_manager.h>
+#include <zmk/events/position_state_changed.h>
+#include <zmk/events/split_peripheral_status_changed.h>
+
+/* Kept through a restart, and not used by the bootloader (that one uses GPREGRET). */
+#define START_ALONE NRF_POWER->GPREGRET2
+#define START_ALONE_MAGIC 0xA1
+
+/* The right half needs this long to answer after both halves start. */
+#define SEARCH_MS 5000
+
+#define ALONE_START FIXED_PARTITION_OFFSET(alone_partition)
+#define ALONE_END (ALONE_START + FIXED_PARTITION_SIZE(alone_partition))
+
+static bool alone_present(void) {
+    const uint32_t *vectors = (const uint32_t *)ALONE_START;
+
+    return vectors[0] > DT_REG_ADDR(DT_CHOSEN(zephyr_sram)) &&
+           vectors[0] <= DT_REG_ADDR(DT_CHOSEN(zephyr_sram)) + DT_REG_SIZE(DT_CHOSEN(zephyr_sram)) &&
+           vectors[1] > ALONE_START && vectors[1] < ALONE_END;
+}
+
+/* Runs before anything is set up, so the other firmware finds the chip as after a reset. */
+static int start_alone(void) {
+    if (START_ALONE != START_ALONE_MAGIC) {
+        return 0;
+    }
+    START_ALONE = 0;
+    if (!alone_present()) {
+        return 0;
+    }
+
+    const uint32_t *vectors = (const uint32_t *)ALONE_START;
+
+    __asm__ volatile("cpsid i\n"
+                     "msr msp, %0\n"
+                     "msr control, %2\n"
+                     "isb\n"
+                     "msr basepri, %2\n"
+                     "cpsie i\n"
+                     "bx %1\n"
+                     :
+                     : "r"(vectors[0]), "r"(vectors[1]), "r"(0));
+    CODE_UNREACHABLE;
+}
+
+SYS_INIT(start_alone, EARLY, 0);
+
+static bool connected;
+static int64_t missing_since;
+
+static int listener(const zmk_event_t *eh) {
+    const struct zmk_split_peripheral_status_changed *status =
+        as_zmk_split_peripheral_status_changed(eh);
+    const struct zmk_position_state_changed *key = as_zmk_position_state_changed(eh);
+
+    if (status) {
+        /* Also raised for every failed try, so only a lost connection starts the search again. */
+        if (connected && !status->connected) {
+            missing_since = k_uptime_get();
+        }
+        connected = status->connected;
+    } else if (key && key->state && !connected && k_uptime_get() - missing_since >= SEARCH_MS &&
+               alone_present()) {
+        START_ALONE = START_ALONE_MAGIC;
+        sys_reboot(SYS_REBOOT_WARM);
+    }
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(goblit_left_mode, listener);
+ZMK_SUBSCRIPTION(goblit_left_mode, zmk_split_peripheral_status_changed);
+ZMK_SUBSCRIPTION(goblit_left_mode, zmk_position_state_changed);

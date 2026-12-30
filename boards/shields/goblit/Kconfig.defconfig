@@ -31,6 +31,14 @@ config ZMK_SPLIT_ROLE_CENTRAL
 endif
 
 
+if SHIELD_GOBLIT_ALONE
+
+config ZMK_KEYBOARD_NAME
+	default "Goblit Left"
+
+endif
+
+
 if SHIELD_GOBLIT_RIGHT
 
 config SPI

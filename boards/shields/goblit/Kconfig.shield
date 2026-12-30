@@ -12,3 +12,9 @@ config SHIELD_GOBLIT_SOLO
 
 config SHIELD_GOBLIT_SOLO_MAIN
     def_bool $(shields_list_contains,goblit_solo_main)
+
+config SHIELD_GOBLIT_SOLO_LEFT
+    def_bool $(shields_list_contains,goblit_solo_left)
+
+config SHIELD_GOBLIT_ALONE
+    def_bool $(shields_list_contains,goblit_alone)

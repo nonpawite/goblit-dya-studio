@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MIT
+//
+// Add-on for goblit_left: the first of the two firmwares on the left half. It works with the right
+// half and starts the second one (goblit_alone) when there is no right half. See left_mode.c.
+
+&code_partition {
+	reg = <0x00026000 0x00034000>;
+};
+
+&flash0 {
+	partitions {
+		alone_partition: partition@5a000 {
+			reg = <0x0005a000 0x0004a000>;
+		};
+	};
+};

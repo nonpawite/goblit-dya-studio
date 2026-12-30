@@ -1,19 +1,28 @@
-if (CONFIG_ZMK_SPLIT_ROLE_CENTRAL AND CONFIG_ZMK_USB AND CONFIG_ZMK_BLE)
+# The part that talks to the computer. ZMK turns USB off on the others.
+if (CONFIG_ZMK_USB AND CONFIG_ZMK_BLE)
     zephyr_library()
     zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-    zephyr_library_sources(strict_output.c)
     zephyr_library_sources(ble_mouse_pacing.c)
     zephyr_library_sources(os_profile.c)
     zephyr_ld_options(
-        -Wl,--wrap=zmk_usb_is_hid_ready
-        -Wl,--wrap=zmk_ble_active_profile_is_connected
-        -Wl,--wrap=bt_le_adv_start
-        -Wl,--wrap=zmk_endpoint_set_preferred_transport
-        -Wl,--wrap=zmk_endpoint_toggle_preferred_transport
         -Wl,--wrap=zmk_hog_send_mouse_report
         -Wl,--wrap=bt_gatt_notify_cb
     )
+    # Not without the dongle: the output keys are on the left half, so the right half alone could
+    # not leave USB. Stock ZMK uses USB when it is plugged in and Bluetooth otherwise.
+    if (NOT CONFIG_SHIELD_GOBLIT_SOLO)
+        zephyr_library_sources(strict_output.c)
+        zephyr_ld_options(
+            -Wl,--wrap=zmk_usb_is_hid_ready
+            -Wl,--wrap=zmk_ble_active_profile_is_connected
+            -Wl,--wrap=bt_le_adv_start
+            -Wl,--wrap=zmk_endpoint_set_preferred_transport
+            -Wl,--wrap=zmk_endpoint_toggle_preferred_transport
+        )
+    endif()
+endif()
 
+if (CONFIG_ZMK_SPLIT_ROLE_CENTRAL AND CONFIG_ZMK_USB AND CONFIG_ZMK_BLE)
     # Uses the radio stack's private headers, so it gets its own library.
     set(goblit_controller ${ZEPHYR_BASE}/subsys/bluetooth/controller)
     zephyr_library_named(goblit_slot_steering)
@@ -30,6 +39,12 @@ if (CONFIG_ZMK_SPLIT_ROLE_CENTRAL AND CONFIG_ZMK_USB AND CONFIG_ZMK_BLE)
         -Wl,--wrap=lll_central_prepare
         -Wl,--wrap=ull_conn_done
     )
+endif()
+
+if (CONFIG_SHIELD_GOBLIT_SOLO_LEFT)
+    zephyr_library_named(goblit_left_mode)
+    zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+    zephyr_library_sources(left_mode.c)
 endif()
 
 # One radio packet per trackball movement between the right half and the dongle.
