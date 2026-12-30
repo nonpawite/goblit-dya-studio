@@ -22,8 +22,15 @@
 #define START_ALONE NRF_POWER->GPREGRET2
 #define START_ALONE_MAGIC 0xA1
 
-/* Time for the right half to answer. Too short is no disaster: the other firmware comes back. */
+/* Time for the right half to answer after a start. Too short is no disaster: the other firmware
+ * comes back.
+ */
 #define SEARCH_MS 3000
+/* A connection counts as lost after 4 s of silence (CONFIG_ZMK_SPLIT_BLE_PREF_TIMEOUT of the right
+ * half). So keys from those 4 s went nowhere, and there is little reason to wait any longer.
+ */
+#define SILENCE_MS 4000
+#define LOST_MS 500
 
 #define ALONE_START FIXED_PARTITION_OFFSET(alone_partition)
 #define ALONE_END (ALONE_START + FIXED_PARTITION_SIZE(alone_partition))
@@ -63,7 +70,8 @@ static int start_alone(void) {
 SYS_INIT(start_alone, EARLY, 0);
 
 static bool connected;
-static int64_t missing_since;
+static int64_t search_until = SEARCH_MS;
+static int64_t last_key = -SILENCE_MS;
 
 static void go_alone(struct k_work *work) {
     if (!connected && alone_present()) {
@@ -74,6 +82,10 @@ static void go_alone(struct k_work *work) {
 
 static K_WORK_DELAYABLE_DEFINE(go_alone_work, go_alone);
 
+static void go_alone_after_search(void) {
+    k_work_reschedule(&go_alone_work, K_MSEC(MAX(search_until - k_uptime_get(), 0)));
+}
+
 static int listener(const zmk_event_t *eh) {
     const struct zmk_split_peripheral_status_changed *status =
         as_zmk_split_peripheral_status_changed(eh);
@@ -82,12 +94,17 @@ static int listener(const zmk_event_t *eh) {
     if (status) {
         /* Also raised for every failed try, so only a lost connection starts the search again. */
         if (connected && !status->connected) {
-            missing_since = k_uptime_get();
+            search_until = k_uptime_get() + LOST_MS;
+            if (k_uptime_get() - last_key < SILENCE_MS) {
+                go_alone_after_search();
+            }
         }
         connected = status->connected;
-    } else if (key && key->state && !connected) {
-        k_work_schedule(&go_alone_work,
-                        K_MSEC(MAX(missing_since + SEARCH_MS - k_uptime_get(), 0)));
+    } else if (key && key->state) {
+        last_key = k_uptime_get();
+        if (!connected) {
+            go_alone_after_search();
+        }
     }
     return ZMK_EV_EVENT_BUBBLE;
 }
