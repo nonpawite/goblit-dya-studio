@@ -43,5 +43,10 @@ struct identity_part {
 /* Right half: whether the left half is connected (identity_right.c). */
 bool left_half_connected(void);
 
+/* In NRF_POWER->GPREGRET before a restart: the bootloader starts the firmware at once (its
+ * DFU_MAGIC_SKIP). Otherwise it first waits 0.5 s for a second tap on the reset button.
+ */
+#define SKIP_BOOTLOADER 0x6d
+
 /* Left half alone: whether it is about to restart for the right half (rejoin_alone.c). */
 bool alone_is_leaving(void);

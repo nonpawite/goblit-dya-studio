@@ -18,6 +18,8 @@
 #include <zmk/events/position_state_changed.h>
 #include <zmk/events/split_peripheral_status_changed.h>
 
+#include "identity.h"
+
 /* Kept through a restart, and not used by the bootloader (that one uses GPREGRET). */
 #define START_ALONE NRF_POWER->GPREGRET2
 #define START_ALONE_MAGIC 0xA1
@@ -26,11 +28,12 @@
  * comes back.
  */
 #define SEARCH_MS 3000
-/* A connection counts as lost after 4 s of silence (CONFIG_ZMK_SPLIT_BLE_PREF_TIMEOUT of the right
- * half). So keys from those 4 s went nowhere, and there is little reason to wait any longer.
+/* A connection counts as lost after 2 s of silence (CONFIG_ZMK_SPLIT_BLE_PREF_TIMEOUT in
+ * goblit_solo_main.conf). So keys from those 2 s went nowhere, and there is little reason to wait
+ * any longer. A right half that was only out of reach answers within the rest.
  */
-#define SILENCE_MS 4000
-#define LOST_MS 500
+#define SILENCE_MS 2000
+#define LOST_MS 300
 
 #define ALONE_START FIXED_PARTITION_OFFSET(alone_partition)
 #define ALONE_END (ALONE_START + FIXED_PARTITION_SIZE(alone_partition))
@@ -76,6 +79,7 @@ static int64_t last_key = -SILENCE_MS;
 static void go_alone(struct k_work *work) {
     if (!connected && alone_present()) {
         START_ALONE = START_ALONE_MAGIC;
+        NRF_POWER->GPREGRET = SKIP_BOOTLOADER;
         sys_reboot(SYS_REBOOT_WARM);
     }
 }

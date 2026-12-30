@@ -16,7 +16,7 @@
 
 #define CHECK_EVERY K_SECONDS(2)
 
-/* Not connectable. The left half listens 320 ms at a time, so it hears one in every window. */
+/* Not connectable. The left half listens 170 ms at a time, so it hears every second one or so. */
 #define CALL                                                                                       \
     BT_LE_ADV_PARAM(BT_LE_ADV_OPT_USE_IDENTITY, BT_GAP_MS_TO_ADV_INTERVAL(290),                    \
                     BT_GAP_MS_TO_ADV_INTERVAL(300), NULL)

@@ -13,18 +13,22 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/reboot.h>
 
+#include <soc.h>
+
 #include <zmk/event_manager.h>
 #include <zmk/events/position_state_changed.h>
 
 #include "identity.h"
 
 /* Do not interrupt typing. */
-#define QUIET_MS 1000
+#define QUIET_MS 500
 /* For the computer to hear that this half leaves. Otherwise it waits for the lost connection. */
 #define GOODBYE K_MSEC(300)
 
-/* 320 ms in every 2.56 s, in units of 0.625 ms. Listening all the time would drain the battery. */
-#define LISTEN BT_LE_SCAN_PARAM(BT_LE_SCAN_TYPE_PASSIVE, BT_LE_SCAN_OPT_FILTER_DUPLICATE, 4096, 512)
+/* 170 ms in every 1.28 s, in units of 0.625 ms. Listening all the time would drain the battery. The
+ * right half waiting for a computer sends at least every 160 ms, so every turn hears it.
+ */
+#define LISTEN BT_LE_SCAN_PARAM(BT_LE_SCAN_TYPE_PASSIVE, BT_LE_SCAN_OPT_FILTER_DUPLICATE, 2048, 272)
 
 static bool leaving;
 static int keys_down;
@@ -32,7 +36,10 @@ static int64_t last_key;
 
 bool alone_is_leaving(void) { return leaving; }
 
-static void restart(struct k_work *work) { sys_reboot(SYS_REBOOT_WARM); }
+static void restart(struct k_work *work) {
+    NRF_POWER->GPREGRET = SKIP_BOOTLOADER;
+    sys_reboot(SYS_REBOOT_WARM);
+}
 
 static K_WORK_DELAYABLE_DEFINE(restart_work, restart);
 
