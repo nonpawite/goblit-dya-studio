@@ -10,3 +10,21 @@
 };
 
 /delete-node/ &trackball_split_input;
+
+&code_partition {
+	reg = <0x00026000 0x0007c000>;
+};
+
+&flash0 {
+	partitions {
+		// The pairings as a numbered set. See pairings.h.
+		pairings_partition: partition@a3000 {
+			reg = <0x000a3000 0x00001000>;
+		};
+
+		// The firmware for working with the dongle.
+		with_dongle_partition: partition@ad000 {
+			reg = <0x000ad000 0x00030000>;
+		};
+	};
+};

@@ -12,17 +12,14 @@
 #include <zephyr/storage/flash_map.h>
 #include <zephyr/sys/reboot.h>
 
-#include <soc.h>
-
 #include <zmk/event_manager.h>
 #include <zmk/events/position_state_changed.h>
 #include <zmk/events/split_peripheral_status_changed.h>
 
 #include "identity.h"
+#include "second_firmware.h"
 
-/* Kept through a restart, and not used by the bootloader (that one uses GPREGRET). */
-#define START_ALONE NRF_POWER->GPREGRET2
-#define START_ALONE_MAGIC 0xA1
+#define START_ALONE 0xA1
 
 /* Time for the right half to answer after a start. Too short is no disaster: the other firmware
  * comes back.
@@ -36,38 +33,16 @@
 #define LOST_MS 300
 
 #define ALONE_START FIXED_PARTITION_OFFSET(alone_partition)
-#define ALONE_END (ALONE_START + FIXED_PARTITION_SIZE(alone_partition))
+#define ALONE_SIZE FIXED_PARTITION_SIZE(alone_partition)
 
-static bool alone_present(void) {
-    const uint32_t *vectors = (const uint32_t *)ALONE_START;
-
-    return vectors[0] > DT_REG_ADDR(DT_CHOSEN(zephyr_sram)) &&
-           vectors[0] <= DT_REG_ADDR(DT_CHOSEN(zephyr_sram)) + DT_REG_SIZE(DT_CHOSEN(zephyr_sram)) &&
-           vectors[1] > ALONE_START && vectors[1] < ALONE_END;
-}
-
-/* Runs before anything is set up, so the other firmware finds the chip as after a reset. */
 static int start_alone(void) {
-    if (START_ALONE != START_ALONE_MAGIC) {
-        return 0;
+    if (NOTE == START_ALONE) {
+        NOTE = 0;
+        if (second_firmware_present(ALONE_START, ALONE_SIZE)) {
+            second_firmware_start(ALONE_START);
+        }
     }
-    START_ALONE = 0;
-    if (!alone_present()) {
-        return 0;
-    }
-
-    const uint32_t *vectors = (const uint32_t *)ALONE_START;
-
-    __asm__ volatile("cpsid i\n"
-                     "msr msp, %0\n"
-                     "msr control, %2\n"
-                     "isb\n"
-                     "msr basepri, %2\n"
-                     "cpsie i\n"
-                     "bx %1\n"
-                     :
-                     : "r"(vectors[0]), "r"(vectors[1]), "r"(0));
-    CODE_UNREACHABLE;
+    return 0;
 }
 
 SYS_INIT(start_alone, EARLY, 0);
@@ -77,8 +52,8 @@ static int64_t search_until = SEARCH_MS;
 static int64_t last_key = -SILENCE_MS;
 
 static void go_alone(struct k_work *work) {
-    if (!connected && alone_present()) {
-        START_ALONE = START_ALONE_MAGIC;
+    if (!connected && second_firmware_present(ALONE_START, ALONE_SIZE)) {
+        NOTE = START_ALONE;
         NRF_POWER->GPREGRET = SKIP_BOOTLOADER;
         sys_reboot(SYS_REBOOT_WARM);
     }

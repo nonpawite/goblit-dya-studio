@@ -17,6 +17,10 @@
 #include <zmk/ble.h>
 #include <zmk/endpoints.h>
 
+#if IS_ENABLED(CONFIG_SHIELD_GOBLIT_AUTO_DONGLE)
+#include "pairings.h"
+#endif
+
 static bool selected(enum zmk_transport transport) {
     return zmk_endpoint_get_preferred_transport() == transport;
 }
@@ -36,8 +40,14 @@ int __real_bt_le_adv_start(const struct bt_le_adv_param *param, const struct bt_
 int __wrap_bt_le_adv_start(const struct bt_le_adv_param *param, const struct bt_data *ad,
                            size_t ad_len, const struct bt_data *sd, size_t sd_len) {
     /* Must be an error: on success ble.c would record that it is advertising. */
-    return selected(ZMK_TRANSPORT_BLE) ? __real_bt_le_adv_start(param, ad, ad_len, sd, sd_len)
-                                       : -ECANCELED;
+    if (!selected(ZMK_TRANSPORT_BLE)) {
+        return -ECANCELED;
+    }
+#if IS_ENABLED(CONFIG_SHIELD_GOBLIT_AUTO_DONGLE)
+    return dongle_adv_start(param, ad, ad_len, sd, sd_len);
+#else
+    return __real_bt_le_adv_start(param, ad, ad_len, sd, sd_len);
+#endif
 }
 
 static void disconnect_host(struct bt_conn *conn, void *data) {

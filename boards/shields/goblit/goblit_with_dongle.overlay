@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MIT
+//
+// Add-on for goblit_right: the second firmware on the right half, which works for the dongle. See
+// pairings.h. code_partition must match with_dongle_partition in goblit_solo_main.overlay, and
+// pairings_partition too.
+//
+// The bootloader can not write above 0xad000. tools/install_high.py makes a file that can.
+
+/delete-node/ &code_partition;
+/delete-node/ &storage_partition;
+
+&flash0 {
+	partitions {
+		pairings_partition: partition@a3000 {
+			reg = <0x000a3000 0x00001000>;
+		};
+
+		code_partition: partition@ad000 {
+			reg = <0x000ad000 0x00030000>;
+		};
+
+		storage_partition: partition@e4000 {
+			reg = <0x000e4000 0x00008000>;
+		};
+	};
+};

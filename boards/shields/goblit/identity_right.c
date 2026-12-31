@@ -1,7 +1,8 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * Sends the pairings with the computers to the left half. See identity.h.
+ * Sends the pairings with the computers to the left half. See identity.h. Also runs on the dongle,
+ * which takes the place of the right half.
  */
 
 #include <stdio.h>
@@ -155,11 +156,33 @@ static void collect(struct k_work *work) {
 
 static K_WORK_DELAYABLE_DEFINE(collect_work, collect);
 
+#if IS_ENABLED(CONFIG_SHIELD_GOBLIT_AUTO_DONGLE)
+static int read_address(const char *name, size_t len, settings_read_cb read_cb, void *cb_arg,
+                        void *address) {
+    if (len == sizeof(bt_addr_le_t)) {
+        read_cb(cb_arg, address, len);
+    }
+    return 0;
+}
+
+/* The right half is connected as well. The left half comes first in the set (pairings.c). */
+static bool is_left(const struct bt_conn_info *info) {
+    static bt_addr_le_t left;
+
+    if (bt_addr_le_eq(&left, BT_ADDR_LE_ANY)) {
+        settings_load_subtree_direct("ble/peripheral_addresses/0", read_address, &left);
+    }
+    return bt_addr_le_eq(info->le.dst, &left);
+}
+#else
+static bool is_left(const struct bt_conn_info *info) { return true; }
+#endif
+
 static void find_left(struct bt_conn *conn, void *found) {
     struct bt_conn_info info;
 
     if (bt_conn_get_info(conn, &info) == 0 && info.role == BT_CONN_ROLE_CENTRAL &&
-        info.state == BT_CONN_STATE_CONNECTED) {
+        info.state == BT_CONN_STATE_CONNECTED && is_left(&info)) {
         *(bool *)found = true;
     }
 }

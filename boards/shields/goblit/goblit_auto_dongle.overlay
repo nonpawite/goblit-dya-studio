@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: MIT
+//
+// Add-on for goblit_dongle: the halves use the dongle when it is there and work without it
+// otherwise. See pairings.h. It keeps its settings in a copy, so the ones of the normal dongle
+// firmware (at 0xec000) stay as they are.
+
+&code_partition {
+	reg = <0x00026000 0x0007c000>;
+};
+
+/delete-node/ &storage_partition;
+
+&flash0 {
+	partitions {
+		pairings_partition: partition@a3000 {
+			reg = <0x000a3000 0x00001000>;
+		};
+
+		// Whether the settings have been copied. See call_halves.c.
+		copied_partition: partition@e3000 {
+			reg = <0x000e3000 0x00001000>;
+		};
+
+		storage_partition: partition@e4000 {
+			reg = <0x000e4000 0x00008000>;
+		};
+
+		normal_storage_partition: partition@ec000 {
+			reg = <0x000ec000 0x00008000>;
+		};
+	};
+};

@@ -18,3 +18,10 @@ config SHIELD_GOBLIT_SOLO_LEFT
 
 config SHIELD_GOBLIT_ALONE
     def_bool $(shields_list_contains,goblit_alone)
+
+
+config SHIELD_GOBLIT_AUTO_DONGLE
+    def_bool $(shields_list_contains,goblit_auto_dongle)
+
+config SHIELD_GOBLIT_WITH_DONGLE
+    def_bool $(shields_list_contains,goblit_with_dongle)

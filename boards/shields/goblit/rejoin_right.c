@@ -13,6 +13,7 @@
 #include <zephyr/kernel.h>
 
 #include "identity.h"
+#include "pairings.h"
 
 #define CHECK_EVERY K_SECONDS(2)
 
@@ -28,6 +29,11 @@ int __real_bt_le_adv_start(const struct bt_le_adv_param *param, const struct bt_
 /* There is one advertiser, and the computer comes first. */
 int __wrap_bt_le_adv_start(const struct bt_le_adv_param *param, const struct bt_data *ad,
                            size_t ad_len, const struct bt_data *sd, size_t sd_len) {
+    if (right_half_is_busy()) {
+        /* Must be an error: on success ble.c would record that it is advertising. */
+        return -ECANCELED;
+    }
+
     int err = __real_bt_le_adv_start(param, ad, ad_len, sd, sd_len);
 
     if (err == -EALREADY && calling) {
@@ -39,7 +45,7 @@ int __wrap_bt_le_adv_start(const struct bt_le_adv_param *param, const struct bt_
 }
 
 static void check(struct k_work *work) {
-    bool missing = !left_half_connected();
+    bool missing = !left_half_connected() && !right_half_is_busy();
 
     if (missing && !calling) {
         /* Before the call, because the function above can run in between. Fails while ZMK is
