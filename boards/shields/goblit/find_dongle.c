@@ -39,10 +39,13 @@
 /* A dongle that is almost out of reach is worse than none. */
 #define WEAKEST_DBM -85
 
-/* 60 ms in every 1.28 s, in units of 0.625 ms. The dongle calls every 30 to 50 ms. Only while the
- * left half is connected: ZMK listens much more when it looks for the left half.
+/* 5 ms in every 100 ms, in units of 0.625 ms. The dongle calls every 30 to 50 ms, so this hears it
+ * after about 1 s. Nothing is sent while listening, so longer turns make the trackball stutter.
  */
-#define LISTEN BT_LE_SCAN_PARAM(BT_LE_SCAN_TYPE_PASSIVE, BT_LE_SCAN_OPT_NONE, 2048, 96)
+#define TURN 8
+#define LISTEN BT_LE_SCAN_PARAM(BT_LE_SCAN_TYPE_PASSIVE, BT_LE_SCAN_OPT_NONE, 160, TURN)
+/* While ZMK looks for the left half: 5 ms in every 20 ms, instead of 30 ms in every 60 ms. */
+#define SEARCH_INTERVAL 32
 #define CHECK_EVERY K_SECONDS(2)
 
 static bool looking_first = true;
@@ -130,6 +133,8 @@ int __wrap_bt_le_scan_start(const struct bt_le_scan_param *param, bt_le_scan_cb_
 
     /* Otherwise a dongle that is too weak or ignored at first is never reported again. */
     all.options &= ~BT_LE_SCAN_OPT_FILTER_DUPLICATE;
+    all.interval = SEARCH_INTERVAL;
+    all.window = TURN;
     if (listening) {
         listening = false;
         bt_le_scan_stop();
