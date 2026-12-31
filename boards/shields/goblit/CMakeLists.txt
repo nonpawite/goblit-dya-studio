@@ -53,15 +53,20 @@ if (CONFIG_SHIELD_GOBLIT_SOLO_MAIN)
     zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
     zephyr_library_sources(identity_right.c)
     zephyr_library_sources(rejoin_right.c)
-    zephyr_library_sources(pairings_store.c pairings.c find_dongle.c)
-    zephyr_ld_options(-Wl,--wrap=bt_le_adv_start -Wl,--wrap=bt_le_scan_start)
+    zephyr_library_sources(pairings_store.c pairings.c find_dongle.c one_address.c)
+    zephyr_ld_options(
+        -Wl,--wrap=bt_le_adv_start
+        -Wl,--wrap=bt_le_scan_start
+        -Wl,--wrap=bt_id_adv_random_addr_check
+    )
 endif()
 
 if (CONFIG_SHIELD_GOBLIT_AUTO_DONGLE)
     zephyr_library_named(goblit_pairings)
     zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
     zephyr_library_sources(identity_right.c)
-    zephyr_library_sources(pairings_store.c pairings.c pairings_link.c call_halves.c)
+    zephyr_library_sources(pairings_store.c pairings.c pairings_link.c call_halves.c one_address.c)
+    zephyr_ld_options(-Wl,--wrap=bt_id_adv_random_addr_check)
 endif()
 
 if (CONFIG_SHIELD_GOBLIT_WITH_DONGLE)
