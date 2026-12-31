@@ -83,12 +83,13 @@ static void transmit(uint16_t offset) {
 }
 
 static void send_next(struct k_work *work) {
-    if (sent >= pairings.size) {
-        sending = false;
-        return;
-    }
+    /* The answer to the last part comes at once and must not be missed. */
+    sending = sent + PART < pairings.size;
     transmit(sent);
     sent += PART;
+    if (!sending) {
+        return;
+    }
     k_work_reschedule(k_work_delayable_from_work(work), BETWEEN_PARTS);
 }
 
