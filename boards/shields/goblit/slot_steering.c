@@ -8,9 +8,11 @@
  *
  * The dongle sets the slot times of the halves, so it can move them. Here it moves each half in
  * steps of one timer tick (30.5 us) to a fixed distance after the computer's slot and holds it
- * there. The halves find their slot again after such a step, because they listen at least 47 us
- * early and late. They widen that by the clock accuracy the dongle declares, which is why
- * goblit_dongle.conf declares a less accurate clock.
+ * there. Without a computer (USB), it only keeps the halves apart from each other: they can start
+ * too close, and since both follow the same clock they stay like that. One half then gets nothing
+ * through for up to 2 s. The halves find their slot again after such a step, because they listen at
+ * least 47 us early and late. They widen that by the clock accuracy the dongle declares, which is
+ * why goblit_dongle.conf declares a less accurate clock.
  *
  * CMakeLists.txt wraps the three functions below with the linker (--wrap).
  */
@@ -57,12 +59,16 @@
  */
 #define FIRST_HALF_US 1200
 #define SECOND_HALF_US 2800
+/* Without a computer: at least this far apart. */
+#define APART_US (SECOND_HALF_US - FIRST_HALF_US)
 /* Closer than this is good enough. */
 #define DEADBAND_US 60
 /* At most one step in this many slots of a half: about 250 ppm, faster than two clocks drift. */
 #define SLOTS_PER_STEP 16
 /* A computer that was not heard for this long is no reference. */
 #define STALE_US 1000000
+/* A half that is pushed out can be silent for almost 2 s, its connection timeout. */
+#define HALF_GONE_US 2500000
 
 struct slot {
     uint32_t ticks;
@@ -132,6 +138,34 @@ void __wrap_lll_central_prepare(void *param) {
     __real_lll_central_prepare(param);
 }
 
+static void move(struct half *half, bool later) {
+    half->wait = SLOTS_PER_STEP - 1;
+    /* A full queue only means that this step is skipped. */
+    (void)ticker_update(TICKER_INSTANCE_ID_CTLR, TICKER_USER_ID_ULL_HIGH,
+                        TICKER_ID_CONN_BASE + half->slot.handle, later, !later, 0, 0, 0, 0, NULL,
+                        NULL);
+}
+
+static void keep_apart(struct half *half, const struct half *other) {
+    uint32_t ticks = half->slot.ticks, before = other->slot.ticks;
+    /* The slot of the other half can already be the next one. */
+    bool next = (ticks - before) & BIT(HAL_TICKER_CNTR_MSBIT);
+    uint32_t distance = next ? us_since(before, ticks) : us_since(ticks, before);
+
+    if (!other->slot.valid || distance > HALF_GONE_US) {
+        return;
+    }
+    distance %= PERIOD_US;
+    if (next) {
+        distance = PERIOD_US - distance;
+    }
+    if (distance < APART_US) {
+        move(half, true);
+    } else if (distance > PERIOD_US - APART_US) {
+        move(half, false);
+    }
+}
+
 static void steer(uint16_t handle) {
     struct half *half = NULL, *other = NULL;
 
@@ -141,11 +175,15 @@ static void steer(uint16_t handle) {
             other = &halves[1 - i];
         }
     }
-    if (!half || half->after_computer < 0) {
+    if (!half) {
         return;
     }
     if (half->wait) {
         half->wait--;
+        return;
+    }
+    if (half->after_computer < 0) {
+        keep_apart(half, other);
         return;
     }
 
@@ -156,10 +194,7 @@ static void steer(uint16_t handle) {
     if (abs(off) <= DEADBAND_US) {
         return;
     }
-    half->wait = SLOTS_PER_STEP - 1;
-    /* A full queue only means that this step is skipped. */
-    (void)ticker_update(TICKER_INSTANCE_ID_CTLR, TICKER_USER_ID_ULL_HIGH,
-                        TICKER_ID_CONN_BASE + handle, off < 0, off > 0, 0, 0, 0, 0, NULL, NULL);
+    move(half, off < 0);
 }
 
 void __wrap_ull_conn_done(struct node_rx_event_done *done) {

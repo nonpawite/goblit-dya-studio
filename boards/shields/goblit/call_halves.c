@@ -60,6 +60,18 @@ int dongle_adv_start(const struct bt_le_adv_param *param, const struct bt_data *
     return err;
 }
 
+/* Search for a missing half in short turns, 5 ms in every 20 ms: nothing is received from the other
+ * half meanwhile. ZMK's 30 ms turns make its keys and trackball slow. See find_dongle.c.
+ */
+int __real_bt_le_scan_start(const struct bt_le_scan_param *param, bt_le_scan_cb_t *callback);
+int __wrap_bt_le_scan_start(const struct bt_le_scan_param *param, bt_le_scan_cb_t *callback) {
+    struct bt_le_scan_param shorter = *param;
+
+    shorter.interval = 32;
+    shorter.window = 8;
+    return __real_bt_le_scan_start(&shorter, callback);
+}
+
 static void count_half(struct bt_conn *conn, void *halves) {
     struct bt_conn_info info;
 
